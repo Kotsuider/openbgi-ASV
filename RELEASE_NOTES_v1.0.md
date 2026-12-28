@@ -1,5 +1,6 @@
-# Android v0.4 — OpenBGI v1.0 migration
+# OpenBGI ASV 1.0
 
+The 1.0 release includes the standalone Android app and Windows builds.
 The Android app now uses the OpenBGI v1.0 core from upstream commit
 `e6e9e24790d72ed3c4162092062f7425e82223ab`. The migration branch is
 `codex/android-api-v1`; v0.3 remains available at `b628a21` and on
@@ -51,6 +52,13 @@ Users can save their current settings as a named configuration, update it or
 delete it. User configurations are stored privately and shared by the game
 library; built-in presets and game files are not edited. Selected font files
 and system families remain per-game settings.
+
+## Video and controls
+
+Android now reports natural MediaPlayer completion to the engine so it can
+release the video surface and repaint the game. The in-game gear menu can
+restore the three default buttons and clear custom bindings and placement
+after confirmation. Saved games and launch configurations are preserved.
 
 ## Explicit opcode overrides
 

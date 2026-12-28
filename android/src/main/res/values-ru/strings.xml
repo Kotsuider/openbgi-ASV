@@ -74,4 +74,7 @@
     <string name="font_arguments_invalid">Сначала закройте кавычки в аргументах запуска.</string>
     <string name="font_reset_parameters">Очистить поля</string>
     <string name="font_value_range">Введите целое число от %1$d до %2$d или оставьте поле пустым.</string>
+    <string name="reset_controls">Сбросить все кнопки</string>
+    <string name="reset_controls_message">Восстановить Esc, правую кнопку мыши и Skip, их расположение, размер и оформление? Пользовательские кнопки и удержания будут удалены.</string>
+    <string name="reset_controls_confirm">Сбросить</string>
 </resources>

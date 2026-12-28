@@ -389,6 +389,12 @@ typedef struct WasmEvent
 #define EVENT_QUEUE 256                 // events held at most; the oldest is dropped when full
 static WasmEvent_t gQueue[EVENT_QUEUE]; // a ring: gQueueCount events from gQueueHead
 static int gQueueHead, gQueueCount;
+static int (*gMoviePoll)(void);
+
+void OsWasm_SetMoviePoll(int (*poll)(void))
+{
+	gMoviePoll = poll;
+}
 
 // queue an event for the pump (the page's handlers reach this through openbgi_push_event)
 void OsWasm_PushEvent(int type, int a, int b, int c, int d)
@@ -1145,6 +1151,13 @@ int OS_PumpMessages(void)
 	WasmEvent_t e;
 	if(OS_TicksMs() - gLastYield > 20)
 		OsWasm_Yield(0);
+	// A queued completion could outlive a skip and stop the next movie.
+	if(gMoviePoll && gIn.movieEvent && gMoviePoll())
+	{
+		gMoviePoll = NULL;
+		gIn.movieEvent(gIn.user, 1);
+		return 1;
+	}
 	if(!PopEvent(&e))
 		return 0;
 	Deliver(&e);

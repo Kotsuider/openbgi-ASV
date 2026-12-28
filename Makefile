@@ -776,7 +776,7 @@ $(OBJDIR)/gen/icon.o: $(OBJDIR)/gen/icon.c
 # and the window's class takes (resource 101; src/host/win32/window.c)
 $(OBJDIR)/gen/resource.o: $(ICON)
 	@mkdir -p $(dir $@)
-	@printf '101 ICON "%s"\n' "$(abspath $(ICON))" > $(OBJDIR)/gen/resource.rc
+	@printf '101 ICON "%s"\n' "$(ICON)" > $(OBJDIR)/gen/resource.rc
 	$(CROSS)windres -O coff -o $@ $(OBJDIR)/gen/resource.rc
 
 # whether the sources compile, with the compiler of this build (part of `make test` in a build with the tools)

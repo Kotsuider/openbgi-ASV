@@ -86,6 +86,8 @@ void OsWasm_RelPath(const char* win, char* out, size_t n);
 #define WASM_EV_SYSKEY     9  // a = virtual key pressed with Alt
 #define WASM_EV_PAINT      10 // the page wants the window drawn again (it was resized or shown)
 #define WASM_EV_TOUCH      11 // a = the contact's number, b = OPENBGI_TOUCH_*, c = x, d = y
+// Poll for host movie completion during message dispatch. NULL cancels the poll.
+void OsWasm_SetMoviePoll(int (*poll)(void));
 // queue an event (coordinates in canvas pixels); the oldest is dropped when the queue of 256 is full
 void OsWasm_PushEvent(int type, int a, int b, int c, int d);
 /* return to the browser for `ms` milliseconds (emscripten_sleep), or for

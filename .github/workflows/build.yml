@@ -1,0 +1,128 @@
+name: Build Android and Windows
+
+on:
+  push:
+    branches: [main, 'codex/**']
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      sign_android:
+        description: Sign Android APK with the release key
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Generate message tables
+        run: |
+          python3 tools/mkmsg.py
+      - name: Native regression tests
+        run: |
+          cmake -S android -B obj/ci-tests -G Ninja -DBGI_NATIVE_TESTS=ON -DCMAKE_BUILD_TYPE=Release
+          cmake --build obj/ci-tests --parallel 4
+          ctest --test-dir obj/ci-tests --output-on-failure
+          python3 tools/checkcore.py $(find src/base src/fs src/core src/asm src/scn src/bpc src/vm src/wait src/sys src/sysobj src/gfx src/snd src/ui -name '*.c' ! -name stb_vorbis.c)
+      - name: Font arguments regression tests
+        run: |
+          mkdir -p obj/java-tests
+          javac -encoding UTF-8 -d obj/java-tests android/src/main/java/org/openbgi/FontArguments.java tests/android/FontArgumentsTest.java
+          java -cp obj/java-tests org.openbgi.FontArgumentsTest
+      - name: Movie end-of-stream regression
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg
+          ffmpeg -v error -f lavfi -i testsrc=size=160x120:rate=25 -f lavfi -i sine=frequency=440:sample_rate=44100 -t 2 -c:v mpeg1video -c:a mp2 obj/ci-tests/movie.mpg
+          obj/ci-tests/test_android_movie obj/ci-tests/movie.mpg
+
+  android:
+    needs: tests
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.10.2'
+      - uses: android-actions/setup-android@v3
+      - name: Install SDK and NDK
+        shell: pwsh
+        run: sdkmanager 'platforms;android-35' 'build-tools;35.0.0' 'ndk;26.1.10909125' 'cmake;3.22.1'
+      - name: Build debug APK
+        shell: pwsh
+        run: ./android/build-apk.ps1 -Sdk $env:ANDROID_HOME
+      - name: Build signed release APK
+        if: github.event_name == 'workflow_dispatch' && inputs.sign_android
+        shell: pwsh
+        env:
+          OPENBGI_KEYSTORE_BASE64: ${{ secrets.OPENBGI_KEYSTORE_BASE64 }}
+          OPENBGI_STORE_PASSWORD: ${{ secrets.OPENBGI_STORE_PASSWORD }}
+          OPENBGI_KEY_ALIAS: ${{ secrets.OPENBGI_KEY_ALIAS }}
+        run: |
+          if (!$env:OPENBGI_KEYSTORE_BASE64 -or !$env:OPENBGI_STORE_PASSWORD -or !$env:OPENBGI_KEY_ALIAS) { throw 'Configure OPENBGI_KEYSTORE_BASE64, OPENBGI_STORE_PASSWORD and OPENBGI_KEY_ALIAS secrets.' }
+          $key = Join-Path $env:RUNNER_TEMP 'openbgi-release.p12'
+          try {
+            [IO.File]::WriteAllBytes($key, [Convert]::FromBase64String($env:OPENBGI_KEYSTORE_BASE64))
+            ./android/build-apk.ps1 -Sdk $env:ANDROID_HOME -Release -Keystore $key -KeyAlias $env:OPENBGI_KEY_ALIAS
+          } finally {
+            if (Test-Path -LiteralPath $key) { Remove-Item -LiteralPath $key -Force }
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Android-ARM64
+          path: bin/openbgi-android-*.apk
+          if-no-files-found: error
+
+  windows:
+    needs: tests
+    runs-on: windows-2022
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - arch: x86
+            msystem: MINGW32
+            prefix: mingw-w64-i686
+          - arch: x86_64
+            msystem: MINGW64
+            prefix: mingw-w64-x86_64
+    steps:
+      - uses: actions/checkout@v4
+      - uses: msys2/setup-msys2@v2
+        id: msys2
+        with:
+          msystem: ${{ matrix.msystem }}
+          update: true
+          install: make python ${{ matrix.prefix }}-gcc ${{ matrix.prefix }}-binutils
+      - name: Build Windows with DirectShow movies
+        shell: msys2 {0}
+        run: |
+          make PLATFORM=win32 ARCH=${{ matrix.arch }} CROSS= CC=gcc MOVIES=none -j4
+          bin/windows/openbgi-${{ matrix.arch }}.com --version
+      - name: Package Windows
+        shell: pwsh
+        run: |
+          $strip = Join-Path '${{ steps.msys2.outputs.msys2-location }}' '${{ matrix.msystem }}/bin/strip.exe'
+          ./tools/package-windows.ps1 -Architecture '${{ matrix.arch }}' -Strip $strip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Windows-${{ matrix.arch }}
+          path: bin/releases/*/*-windows-*.zip
+          if-no-files-found: error
