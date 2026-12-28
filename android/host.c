@@ -193,12 +193,24 @@ int Android_MovieOpen(const char* path)
 		HostLog(ANDROID_LOG_INFO, "Android MediaPlayer opened %s", path);
 	return result;
 }
+// Poll on the engine thread only while a platform movie is active.
+static int MovieCompleted(void)
+{
+	if(!(*env)->CallBooleanMethod(env, activity, METHOD("movieTakeCompletion", "()Z")))
+		return 0;
+	HostLog(ANDROID_LOG_INFO, "Movie completed: notifying engine");
+	return 1;
+}
+
 int Android_MovieStart(int x, int y, int w, int h, int volume)
 {
-	return (*env)->CallIntMethod(env, activity, METHOD("movieStart", "(IIIII)I"), x, y, w, h, volume);
+	int ms = (*env)->CallIntMethod(env, activity, METHOD("movieStart", "(IIIII)I"), x, y, w, h, volume);
+	OsWasm_SetMoviePoll(ms >= 0 ? MovieCompleted : NULL);
+	return ms;
 }
 void Android_MovieStop(void)
 {
+	OsWasm_SetMoviePoll(NULL);
 	(*env)->CallVoidMethod(env, activity, METHOD("movieStop", "()V"));
 }
 int Android_MovieRunning(void)

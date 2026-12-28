@@ -32,7 +32,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File android/build-apk.ps1
 
 Pass `-Gradle <path-to-gradle.bat>` to use an existing Gradle installation.
 The resulting `bin/openbgi-android-debug.apk` requires an ARM64 device
-running Android 9 or later. The debug signing key stays in `obj/android-api-v1`.
+running Android 9 or later. The debug signing key stays in `obj/android-app`.
 
 In the launcher, tap **+**, select the folder containing your game files in Android's
 system picker and grant read access. Select the game and engine profile,
@@ -58,6 +58,10 @@ game settings so you can select one.
 Android supplies the screen, touch input, fonts and PCM output. The in-game
 gear configures overlay buttons, key assignments, holds, sizing and style.
 In Move buttons mode, drag the enabled buttons and tap the checkmark to exit.
+Choose **Reset all game buttons** in the gear menu and confirm to restore Esc,
+Rclick and Skip, including their size, style, visibility and positions.
+This removes custom buttons and releases held keys. Game settings stay intact.
+
 The build script fetches a pinned copy of stb_vorbis when
 `src/snd/stb_vorbis.c` is absent.
 
@@ -303,7 +307,7 @@ The driver saves `files/smoke-last.png` before it ends. Instrumentation ending
 stops the app's processes; this is not a game crash. Optional `configuration`,
 `arguments`, `tapX` and `tapY` extras select a preset/arguments and tap once after
 the wait, then capture after another ten seconds. The driver is not in the app APK.
-See [migration notes](../RELEASE_NOTES_v0.4.md) for the scope of validation.
+See [migration notes](../RELEASE_NOTES_v1.0.md) for the scope of validation.
 
 
 ## Font controls and user configurations

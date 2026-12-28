@@ -20,6 +20,10 @@ public final class SmokeInstrumentation extends Instrumentation {
                 else SettingsChecks.run(getTargetContext());
                 result.putString("result", "Settings checks passed"); finish(Activity.RESULT_OK, result); return;
             }
+            if ("controls-movie".equals(args.getString("mode"))) {
+                ControlsMovieChecks.run(this);
+                result.putString("result", "Controls and movie completion checks passed"); finish(Activity.RESULT_OK,result); return;
+            }
             String tree = args.getString("tree");
             if(tree == null) throw new IllegalArgumentException("Pass -e tree <persisted game tree URI>");
             if ("user-config-launch".equals(args.getString("mode"))) {

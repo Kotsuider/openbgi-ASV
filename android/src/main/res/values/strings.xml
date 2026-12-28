@@ -74,4 +74,7 @@
     <string name="font_arguments_invalid">Fix the unclosed quotation mark in the launch arguments first.</string>
     <string name="font_reset_parameters">Clear fields</string>
     <string name="font_value_range">Enter a whole number from %1$d to %2$d, or leave empty.</string>
+    <string name="reset_controls">Reset all game buttons</string>
+    <string name="reset_controls_message">Restore Esc, right-click and Skip, including their positions, size and style? Custom buttons and holds will be removed.</string>
+    <string name="reset_controls_confirm">Reset</string>
 </resources>

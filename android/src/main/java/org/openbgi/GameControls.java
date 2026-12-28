@@ -44,6 +44,7 @@ final class GameControls extends FrameLayout {
     private static final String[] ICONS = {"Text", "\u25b6", "\u23f8", "\u2630", "\u2190", "\u2191",
             "\u2192", "\u2193", "\u2713", "\u2715", "\u2605", "\u23ce", "Blank"};
     private static final int BLANK = ICONS.length - 1;
+    private static final int DEFAULT_STYLE = 1; // Rounded
     private static final String[] STYLES = {"Classic", "Rounded", "Outlined"};
     private boolean editing;
     private int size;
@@ -58,9 +59,7 @@ final class GameControls extends FrameLayout {
 
         loadKeys();
         if (!settings.getBoolean("editableDefaults", false)) {
-            keys.add(0, keyControl("escape", "Esc", 27, 0, false));
-            keys.add(1, keyControl("menu", "Rclick", RIGHT_MOUSE, 0, false));
-            keys.add(2, keyControl("skip", "Skip", 17, 0, true));
+            addDefaultKeys();
             persistKeys();
             settings.edit().putBoolean("editableDefaults", true).apply();
         }
@@ -84,6 +83,24 @@ final class GameControls extends FrameLayout {
         placement.setMargins(0, dp(8), dp(10), 0);
         addView(gear, placement);
         addOnLayoutChangeListener((view, l, t, r, b, ol, ot, or, ob) -> placeControls());
+        update();
+    }
+
+    private void addDefaultKeys() {
+        keys.add(0, keyControl("escape", "Esc", 27, 0, false));
+        keys.add(1, keyControl("menu", "Rclick", RIGHT_MOUSE, 0, false));
+        keys.add(2, keyControl("skip", "Skip", 17, 0, true));
+    }
+
+    private void resetControls() {
+        // Release holds before removing views, so Ctrl/Shift cannot get stuck.
+        for (Control button : keys) { button.release(); removeView(button); }
+        keys.clear();
+        settings.edit().clear().putBoolean("editableDefaults", true).apply();
+        size = 58;
+        editing = false;
+        addDefaultKeys();
+        persistKeys();
         update();
     }
 
@@ -123,7 +140,7 @@ final class GameControls extends FrameLayout {
         }
 
         void render() {
-            int style = settings.getInt("style", 0);
+            int style = settings.getInt("style", DEFAULT_STYLE);
             String caption = caption();
             if (style == currentStyle && caption.equals(currentLabel)) return;
             currentStyle = style;
@@ -263,7 +280,7 @@ final class GameControls extends FrameLayout {
         layout.width = layout.height;
         if (!button.isRound()) {
             Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
-            boolean classic = settings.getInt("style", 0) == 0;
+            boolean classic = settings.getInt("style", DEFAULT_STYLE) == 0;
             String caption = button.caption();
             if (classic) caption = caption.toUpperCase(java.util.Locale.getDefault());
             paint.setTypeface(Typeface.create(classic ? "sans-serif" : "sans-serif-medium", Typeface.NORMAL));
@@ -302,14 +319,17 @@ final class GameControls extends FrameLayout {
         styleLabel.setText("Button style");
         panel.addView(styleLabel);
         Spinner style = spinner(panel, STYLES);
-        style.setSelection(settings.getInt("style", 0));
+        style.setSelection(settings.getInt("style", DEFAULT_STYLE));
         Button custom = new Button(getContext());
         custom.setText("Manage key buttons");
         custom.setOnClickListener(view -> manageKeys());
         panel.addView(custom);
+        Button reset = new Button(getContext());
+        reset.setText(R.string.reset_controls);
+        panel.addView(reset);
         ScrollView scroll = new ScrollView(getContext());
         scroll.addView(panel);
-        new AlertDialog.Builder(getContext())
+        AlertDialog settingsDialog = new AlertDialog.Builder(getContext())
                 .setTitle("Game controls")
                 .setView(scroll)
                 .setNegativeButton("Cancel", null)
@@ -317,7 +337,15 @@ final class GameControls extends FrameLayout {
                         apply(hide, scale, style, true))
                 .setPositiveButton("Done", (dialog, which) ->
                         apply(hide, scale, style, false))
-                .show();
+                .create();
+        reset.setOnClickListener(view -> new AlertDialog.Builder(getContext())
+                .setTitle(R.string.reset_controls).setMessage(R.string.reset_controls_message)
+                .setNegativeButton(R.string.cancel, null)
+                .setPositiveButton(R.string.reset_controls_confirm, (dialog, which) -> {
+                    resetControls();
+                    settingsDialog.dismiss();
+                }).show());
+        settingsDialog.show();
     }
 
     private void apply(CheckBox hide, SeekBar scale, Spinner style, boolean move) {

@@ -24,6 +24,7 @@ final class AndroidMovie implements TextureView.SurfaceTextureListener {
     private Surface surface;
     private volatile boolean running;
     private volatile int duration;
+    private boolean completionPending;
     private int x, y, w, h;
     private CountDownLatch ready;
 
@@ -55,9 +56,9 @@ final class AndroidMovie implements TextureView.SurfaceTextureListener {
         MediaPlayer candidate = new MediaPlayer();
         try (ParcelFileDescriptor source = ParcelFileDescriptor.adoptFd(fd)) {
             candidate.setDataSource(source.getFileDescriptor());
-            candidate.setOnCompletionListener(p -> { if (player == p) running = false; });
+            candidate.setOnCompletionListener(this::completed);
             candidate.setOnErrorListener((p, what, extra) -> {
-                if (player == p) running = false;
+                completed(p);
                 android.util.Log.w("OpenBGI", "Movie error " + what + "/" + extra);
                 return true;
             });
@@ -106,6 +107,16 @@ final class AndroidMovie implements TextureView.SurfaceTextureListener {
             android.util.Log.w("OpenBGI", "Cannot start movie surface", error);
         } finally { if (ready != null) ready.countDown(); }
     }
+    private synchronized void completed(MediaPlayer source) {
+        if (player != source) return;
+        running = false;
+        completionPending = true;
+    }
+    synchronized boolean takeCompletion() {
+        boolean completed = completionPending;
+        completionPending = false;
+        return completed;
+    }
     boolean isRunning() { return running; }
     void setVolume(int value) {
         MediaPlayer p = player;
@@ -114,8 +125,12 @@ final class AndroidMovie implements TextureView.SurfaceTextureListener {
         try { p.setVolume(gain, gain); } catch (IllegalStateException ignored) { }
     }
     void stop() {
-        running = false;
-        MediaPlayer p = player; player = null;
+        MediaPlayer p;
+        synchronized (this) {
+            running = false;
+            completionPending = false;
+            p = player; player = null;
+        }
         if (p != null) p.release();
         activity.runOnUiThread(() -> {
             // A later movie may already have been opened on the engine thread.

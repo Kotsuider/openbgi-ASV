@@ -129,6 +129,7 @@ public final class MainActivity extends Activity {
     private int movieStart(int x, int y, int w, int h, int volume) { return movie.start(x, y, w, h, volume); }
     private void movieStop() { movie.stop(); }
     private boolean movieRunning() { return movie.isRunning(); }
+    private boolean movieTakeCompletion() { return movie.takeCompletion(); }
     private void movieVolume(int volume) { movie.setVolume(volume); }
 
     private int[] documentStat(String path) { return documents.stat(path); }

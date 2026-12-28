@@ -1,7 +1,7 @@
 # OpenBGI
 
 This fork includes a standalone Android app built against the OpenBGI v1.0 API.
-See [Android build and features](android/README.md) and [the v0.4 migration notes](RELEASE_NOTES_v0.4.md).
+See [Android build and features](android/README.md) and [the v1.0 release notes](RELEASE_NOTES_v1.0.md).
 The upstream platform descriptions below describe Cytlan/openbgi.
 
 **OpenBGI v1.0**
@@ -176,3 +176,16 @@ OpenBGI is licensed under the GNU General Public License, version 2
 
 OpenBGI includes 3rd-party code and libraries. Their licenses and
 copyright notices are reproduced in `NOTICES` which is shipped with all builds.
+
+## GitHub Actions
+
+[Build Android and Windows](.github/workflows/build.yml) runs on pull requests,
+pushes to `main` and `codex/**`, tags matching `v*`, and manual runs. After
+native, font and MPEG tests pass, download the ARM64 debug APK and Windows
+x86 and x86_64 ZIPs from the run's **Artifacts** section.
+
+To add a signed APK, configure repository secrets `OPENBGI_KEYSTORE_BASE64`
+(the existing PKCS#12 file encoded as Base64), `OPENBGI_STORE_PASSWORD`
+and `OPENBGI_KEY_ALIAS`. Run the workflow manually from a trusted revision
+with **Sign Android APK with the release key** selected. The signing step
+is skipped on pushes and pull requests. The workflow creates no releases.
